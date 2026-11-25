@@ -133,8 +133,8 @@ def get_model_training_resolution(model_type: str, custom_resolution: float = No
         "ribbon": {"x": 1.188, "y": 1.188, "z": 1.188},
         "vesicles_2d": {"x": 1.35, "y": 1.35},
         "vesicles_3d": {"x": 1.35, "y": 1.35, "z": 1.35},
-        # "vesicles_cryo": {"x": 1.0012, "y": 1.0012, "z": 1.0012},  # 10529 and 10531
-        "vesicles_cryo": {"x": 1.22, "y": 1.22, "z": 1.22},  # Supervised and inhouse
+        "vesicles_cryo": {"x": 1.0012, "y": 1.0012, "z": 1.0012},  # 10529 and 10531
+        # "vesicles_cryo": {"x": 1.22, "y": 1.22, "z": 1.22},  # Supervised and inhouse
         # "vesicles_cryo": {"x": 1.35, "y": 1.35, "z": 0.88},  # default
         # "vesicles_cryo": {"x": 1.344, "y": 1.344, "z": 1.344},  # 12794
         # TODO add the correct resolutions, these are the resolutions of the source models.
@@ -250,7 +250,8 @@ def run_segmentation(
     no_postprocessing: bool = False,
     **kwargs,
 ) -> np.ndarray | Dict[str, np.ndarray]:
-    create_npy = kwargs.pop("create_npy", False)
+    save_bottleneck = kwargs.pop("save_bottleneck", False)
+    save_decoder = kwargs.pop("save_decoder", False)
     """Run synaptic structure segmentation.
 
     Args:
@@ -274,7 +275,7 @@ def run_segmentation(
     if os.environ.get("SYNAPSE_DEBUG_PRED"):
         import mrcfile
         from .util import get_prediction
-        raw_pred = get_prediction(image, tiling=tiling, model=model, verbose=True, create_npy=create_npy)
+        raw_pred = get_prediction(image, tiling=tiling, model=model, verbose=True, save_bottleneck=save_bottleneck, save_decoder=save_decoder)
         print("pred shape:", raw_pred.shape)  # expect (>=2, z, y, x)
         fg, bd = raw_pred[0], raw_pred[1]
         print(f"foreground: max {fg.max():.3f} mean {fg.mean():.3f} frac>0.5 {(fg > 0.5).mean():.4f}")
@@ -293,7 +294,7 @@ def run_segmentation(
 
     else:
         if model_type.startswith("vesicles"):
-            segmentation = segment_vesicles(image, model=model, tiling=tiling, scale=scale, verbose=verbose, no_postprocessing=no_postprocessing, create_npy=create_npy, **kwargs)
+            segmentation = segment_vesicles(image, model=model, tiling=tiling, scale=scale, verbose=verbose, no_postprocessing=no_postprocessing, save_bottleneck=save_bottleneck, save_decoder=save_decoder, **kwargs)
         elif model_type.startswith("mito"):
             segmentation = segment_mitochondria(image, model=model, tiling=tiling, scale=scale, verbose=verbose, no_postprocessing=no_postprocessing, **kwargs)
         elif model_type == "active_zone":

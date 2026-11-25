@@ -120,7 +120,6 @@ def mean_teacher_adaptation(
     else:
         model = get_3d_model(out_channels=2)
         print("Mean teacher training initialized from source model:", source_checkpoint)
-        print(source_checkpoint)
         # source_checkpoint = "/scratch/htc/nhajarol/synapse-net/checkpoints/V2_NoCTF/best.pt"
         model = torch_em.util.load_model(source_checkpoint, device=device, model=model)
         # if os.path.isdir(source_checkpoint):

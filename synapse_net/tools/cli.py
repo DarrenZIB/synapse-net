@@ -201,9 +201,11 @@ def segmentation_cli():
         "--model_resolution", type=float, default=None,
         help="The voxel size (in nm) the custom model was trained on. Used for scaling. (e.g. '1.22 1.22 1.22')"
     )
-    parser.add_argument(
-        "--create_npy", action="store_true",
-        help="Whether to create an npy file of the segmentation or not"
+    parser.add_argument("--save_bottleneck", action="store_true",
+                        help="Save bottleneck features as an .npy file next to the segmentation."
+    )
+    parser.add_argument("--save_decoder", action="store_true",
+                        help="Save mean-pooled decoder features as an .npy file next to the segmentation."
     )
     parser.add_argument("--distance_based_segmentation", action="store_true",
         help="Use distance-based vesicle segmentation."
@@ -268,7 +270,7 @@ def segmentation_cli():
 
     else:
         segmentation_function = partial(
-            run_segmentation, model=model, model_type=args.model, verbose=args.verbose, tiling=tiling, no_postprocessing=args.no_postprocessing, distance_based_segmentation=dbs, create_npy=args.create_npy
+            run_segmentation, model=model, model_type=args.model, verbose=args.verbose, tiling=tiling, no_postprocessing=args.no_postprocessing, distance_based_segmentation=dbs, save_bottleneck=args.save_bottleneck, save_decoder=args.save_decoder
         )
         allocate_output = False
 

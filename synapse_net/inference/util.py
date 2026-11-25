@@ -25,7 +25,7 @@ from skimage.morphology import remove_small_holes
 from skimage.transform import rescale, resize
 from torch_em.util.prediction import predict_with_halo
 from synapse_net.file_utils import read_mrc
-from synapse_net.tools.feature_extraction import BottleneckHook
+from synapse_net.tools.feature_extraction import BottleneckHook, DecoderHook
 from tqdm import tqdm
 
 # Set by inference_helper to the feature file for the tomogram currently being segmented.
@@ -113,6 +113,24 @@ def _preprocess(input_volume, with_channels, channels_to_standardize):
         input_volume = torch_em.transform.raw.standardize(input_volume)
     return input_volume
 
+def _feature_path(kind: str) -> str:
+    """Build the output path for one feature type ('bottleneck' or 'decoder')."""
+    if _FEATURE_PATH is None:
+        return f"{kind}_features.npy"
+    # If _FEATURE_PATH is set, use it as a base, e.g.
+    # /out/Tomo_09_features.npy -> /out/Tomo_09_features_bottleneck.npy
+    base, ext = os.path.splitext(_FEATURE_PATH)
+    return f"{base}_{kind}{ext or '.npy'}"
+
+def _save_hook_features(hook, kind: str) -> None:
+    if hook is None or not hook.vectors:
+        return
+    path = _feature_path(kind)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    features = hook.result()
+    np.save(path, features)
+    print(f"[{kind}] saved {features.shape} to {path}")
+
 
 def get_prediction(
     input_volume: ArrayLike,  # [z, y, x]
@@ -126,7 +144,8 @@ def get_prediction(
     prediction: Optional[ArrayLike] = None,
     devices: Optional[List[str]] = None,
     preprocess: Optional[callable] = None,
-    create_npy: bool = False,
+    save_bottleneck: bool = False,
+    save_decoder: bool = False,
 ) -> ArrayLike:
     """Run prediction on a given volume.
 
@@ -147,6 +166,8 @@ def get_prediction(
             If not given, the prediction will be computed in moemory.
         devices: The devices for running prediction. If not given will use the GPU
             if available, otherwise the CPU.
+        save_bottleneck: Whether to save the bottleneck features as an .npy file.
+        save_decoder: Whether to save the decoder features as an .npy file.
 
     Returns:
         The predicted volume.
@@ -191,24 +212,31 @@ def get_prediction(
         for dim in tiling["tile"]:
             updated_tiling["tile"][dim] = tiling["tile"][dim] - 2 * tiling["halo"][dim]
         # print(f"updated_tiling {updated_tiling}")
-        hook = None
-        if create_npy and model is not None:
-            hook = BottleneckHook(model)
+
+        # Hooks need a loaded model object.
+        if (save_bottleneck or save_decoder) and model is None:
+            warnings.warn("Feature saving requires a pre-loaded 'model'; no .npy files will be written.")
+
+        bottleneck_hook, decoder_hook = None, None
+        if model is not None:
+            if save_bottleneck:
+                bottleneck_hook = BottleneckHook(model)
+            if save_decoder:
+                # Mean-pooled: a flattened decoder output is far too large to keep in memory.
+                decoder_hook = DecoderHook(model, flatten=False)
+
         try:
             prediction = get_prediction_torch_em(
                 input_volume, updated_tiling, model_path, model, verbose, with_channels,
                 mask=mask, prediction=prediction, devices=devices, preprocess=preprocess,
             )
         finally:
-            if hook is not None:
-                hook.remove()
+            for hook in (bottleneck_hook, decoder_hook):
+                if hook is not None:
+                    hook.remove()
 
-        if hook is not None and hook.vectors:
-            feature_path = _FEATURE_PATH or "bottleneck_features.npy"
-            os.makedirs(os.path.dirname(feature_path) or ".", exist_ok=True)
-            features = hook.result()
-            np.save(feature_path, features)
-            print(f"[bottleneck] saved {features.shape} to {feature_path}")
+        _save_hook_features(bottleneck_hook, "bottleneck")
+        _save_hook_features(decoder_hook, "decoder")
 
     return prediction
 
@@ -509,7 +537,7 @@ def inference_helper(
 
         # Run the segmentation.
         name = os.path.splitext(input_name)[0]
-        _FEATURE_PATH = os.path.join(os.path.split(output_path)[0], f"{name}_bottleneck_features.npy")
+        _FEATURE_PATH = os.path.join(os.path.split(output_path)[0], f"{name}_features.npy")
         try:
             if allocate_output:
                 segmentation = np.zeros(input_volume.shape, dtype="uint32")
@@ -527,7 +555,8 @@ def inference_helper(
             # 1.221 nm = 12.21 Angstroms
             if resolution != 1:
                 print(f"[debug] using resolution: {resolution}")
-            write_mrc(segmentation, output_path, v_size=resolution, dtype=np.int8)
+            out_dtype = np.float32 if np.issubdtype(segmentation.dtype, np.floating) else np.uint16
+            write_mrc(segmentation, output_path, v_size=resolution * 10, dtype=out_dtype)
         else:
             with open_file(output_path, "a") as f:
                 f.create_dataset(output_key, data=segmentation, compression="gzip")
