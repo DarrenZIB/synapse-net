@@ -13,7 +13,8 @@ dependencies:
     - python-elf
     - pytorch
     - tensorboard
-    - torch_em >=0.8.1
+    - torch_em ==0.8.3
+    - scikit-learn
     - torchvision
     - trimesh
     - zarr <3
