@@ -29,8 +29,7 @@ import numpy as np
 import torch
 from scipy.ndimage import zoom
 
-from extract_features import grid_coords, extract_features
-
+from synapse_net.tools.extract_features import grid_coords, extract_features
 
 def load_volume(path, key=None):
     ext = os.path.splitext(path)[1].lower()

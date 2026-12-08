@@ -295,7 +295,8 @@ def write_mrc(tomo, fname, v_size=10.0, dtype=np.float32):
         mrc.set_data(tomo.astype(dtype))
         mrc.voxel_size.flags.writeable = True
         mrc.voxel_size = (v_size, v_size, v_size)
-        mrc.set_volume()
+        if tomo.ndim == 3:
+            mrc.set_volume()
 
 # synapse_net/training/roi_utils.py
 """Utilities for parsing region-of-interest (ROI) specifications from text files."""

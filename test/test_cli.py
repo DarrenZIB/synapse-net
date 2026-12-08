@@ -27,10 +27,12 @@ class TestCLI(unittest.TestCase):
             pass
 
     def check_segmentation_result(self):
-        output_path = os.path.join(self.tmp_dir, "tem_2d_prediction.tif")
+        output_path = os.path.join(self.tmp_dir, "tem_2d_prediction.mrc")
         self.assertTrue(os.path.exists(output_path))
 
-        prediction = imageio.imread(output_path)
+        with mrcfile.open(output_path, "r") as f:
+            prediction = f.data[:]
+
         with mrcfile.open(self.data_path, "r") as f:
             data = f.data[:]
         self.assertEqual(prediction.shape, data.shape)
