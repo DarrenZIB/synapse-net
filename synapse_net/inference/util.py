@@ -24,8 +24,7 @@ from skimage.measure import regionprops
 from skimage.morphology import remove_small_holes
 from skimage.transform import rescale, resize
 from torch_em.util.prediction import predict_with_halo
-from synapse_net.file_utils import read_mrc
-from synapse_net.tools.feature_extraction import BottleneckHook, DecoderHook
+from synapse_net.tools.deprecated.feature_extraction import BottleneckHook, DecoderHook
 from tqdm import tqdm
 
 # Set by inference_helper to the feature file for the tomogram currently being segmented.
