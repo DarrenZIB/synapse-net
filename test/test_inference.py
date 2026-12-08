@@ -61,9 +61,11 @@ class TestInference(unittest.TestCase):
             run_segmentation, model=model, model_type=self.model_type, verbose=False, tiling=self.tiling,
         )
         inference_helper(self.data_path, self.tmp_dir, segmentation_function, data_ext=".mrc")
-        expected_output_path = os.path.join(self.tmp_dir, "tem_2d_prediction.tif")
+        expected_output_path = os.path.join(self.tmp_dir, "tem_2d_prediction.mrc")
         self.assertTrue(os.path.exists(expected_output_path))
-        seg = imageio.imread(expected_output_path)
+        import mrcfile
+        with mrcfile.open(expected_output_path, "r") as f:
+            seg = f.data[:]
         image, _ = read_mrc(self.data_path)
         self.assertEqual(image.shape, seg.shape)
 
