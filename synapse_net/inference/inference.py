@@ -134,7 +134,6 @@ def get_model_training_resolution(model_type: str, custom_resolution: float = No
         "vesicles_2d": {"x": 1.35, "y": 1.35},
         "vesicles_3d": {"x": 1.35, "y": 1.35, "z": 1.35},
         "vesicles_cryo": {"x": 1.0012, "y": 1.0012, "z": 1.0012},  # 10529 and 10531
-        # "vesicles_cryo": {"x": 1.22, "y": 1.22, "z": 1.22},  # Supervised and inhouse
         # "vesicles_cryo": {"x": 1.35, "y": 1.35, "z": 0.88},  # default
         # "vesicles_cryo": {"x": 1.344, "y": 1.344, "z": 1.344},  # 12794
         # TODO add the correct resolutions, these are the resolutions of the source models.

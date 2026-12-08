@@ -281,3 +281,6 @@ def segmentation_cli():
         allocate_output=allocate_output, extra_input_path=args.extra_input_path,
         extra_input_ext=args.extra_input_ext,
     )
+
+# before: Determined tile size for CUDA: {'tile': {'x': 256, 'y': 256, 'z': 32}, 'halo': {'x': 64, 'y': 64, 'z': 8}}
+# after:  Determined tile size for CUDA: {'tile': {'x': 256, 'y': 256, 'z': 32}, 'halo': {'x': 64, 'y': 64, 'z': 8}}

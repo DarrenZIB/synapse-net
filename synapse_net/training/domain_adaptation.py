@@ -121,6 +121,8 @@ def mean_teacher_adaptation(
         model = get_3d_model(out_channels=2)
         print("Mean teacher training initialized from source model:", source_checkpoint)
         # source_checkpoint = "/scratch/htc/nhajarol/synapse-net/checkpoints/V2_NoCTF/best.pt"
+        if not isinstance(device, torch.device):
+            device = torch.device(f"cuda:{device}") if torch.cuda.is_available() else torch.device("cpu")
         model = torch_em.util.load_model(source_checkpoint, device=device, model=model)
         # if os.path.isdir(source_checkpoint):
         #     print("Condition 1")
@@ -214,7 +216,8 @@ def mean_teacher_adaptation(
             check_loader(supervised_val_loader, n_samples=4)
         return
 
-    device = torch.device(f"cuda:{device}") if torch.cuda.is_available() else torch.device("cpu")
+    if not isinstance(device, torch.device):
+        device = torch.device(f"cuda:{device}") if torch.cuda.is_available() else torch.device("cpu")
     trainer = self_training.MeanTeacherTrainer(
         name=name,
         model=model,

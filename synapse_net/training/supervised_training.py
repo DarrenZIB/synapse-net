@@ -313,12 +313,24 @@ def supervised_training(
         return
 
     is_2d, _ = _determine_ndim(patch_shape)
-    if checkpoint_path is not None:
-        model = torch_em.util.load_model(checkpoint=checkpoint_path)
-    elif is_2d:
+    if is_2d:
         model = get_2d_model(out_channels=out_channels, in_channels=in_channels)
     else:
         model = get_3d_model(out_channels=out_channels, in_channels=in_channels)
+
+    if checkpoint_path is not None:
+        print(f"Loading pretrained model from: {checkpoint_path}")
+        pretrained_model = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        pretrained_state = pretrained_model.state_dict()
+
+        # Load pretrained weights into the fresh model architecture
+        result = model.load_state_dict(pretrained_state, strict=True)
+        print("Pretrained weights loaded successfully.")
+        print(result)
+
+        for param_name, param in list(model.named_parameters())[:5]:
+            print(param_name, "matches pretrained:",
+                  torch.equal(param.detach().cpu(), pretrained_state[param_name].cpu()))
 
     print(model)         # whole architecture
     print(model.base)    # just the bottleneck
